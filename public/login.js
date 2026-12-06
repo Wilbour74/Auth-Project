@@ -1,5 +1,8 @@
 async function login () {
   currentUsername = document.getElementById('username').value
+  document.getElementById('zone2FA').hidden = true
+  document.getElementById('two-factor-setup').hidden = true
+  document.getElementById('qrZone').replaceChildren()
   const res = await fetch('/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -17,8 +20,6 @@ async function login () {
   } else if (data.requires2FA) {
     document.getElementById('zone2FA').hidden = false
     document.getElementById('message').textContent = ''
-  } else if (data.success) {
-    window.location.href = '/bat-computer'
   } else {
     document.getElementById('message').textContent = data.error || 'Une erreur est survenue.'
     document.getElementById('message').className = 'message error'
@@ -28,7 +29,6 @@ async function login () {
 let currentUsername = '';
 
 async function chargeQR () {
-  currentUsername = document.getElementById('username').value
   const res = await fetch('/setup-2fa', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -43,11 +43,15 @@ async function chargeQR () {
 
   if (data.qrCode) {
     document.getElementById('qrZone').innerHTML = `
-                    <img src="${data.qrCode}" alt="QR code de configuration 2FA">
+                    <img id="setup-qr-image" alt="QR code de configuration 2FA">
+                    <p class="setup-key">Clé de configuration manuelle <code id="setup-key"></code></p>
                     <label class="form-label" for="confirmCode">Code de vérification</label>
-                    <input type="text" id="confirmCode" class="form-control" placeholder="000000" maxlength="6">
-                    <button id="confirm-2fa-button" class="btn btn-login" type="button">Confirmer l'activation</button>
+                    <input type="text" id="confirmCode" class="form-control" placeholder="000000"
+                        maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+                    <button id="confirm-2fa-button" class="btn-login" type="button">Confirmer l'activation</button>
                 `
+    document.getElementById('setup-qr-image').src = data.qrCode
+    document.getElementById('setup-key').textContent = data.secret
     document.getElementById('confirm-2fa-button').addEventListener('click', confirm2FAActivation)
   }
 }
@@ -76,7 +80,7 @@ async function valid2FAConnection2FA () {
     return
   }
 
-  const res = await fetch('/verify-2fa', {
+  const res = await fetch('/api/verify-2fa', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

@@ -27,14 +27,14 @@
         .login-container {
             max-width: 500px;
             width: 100%;
-            padding: 2rem;
+            padding: clamp(0.75rem, 5vw, 2rem);
         }
 
         .login-card {
             background: linear-gradient(135deg, rgba(30, 30, 60, 0.9), rgba(20, 20, 40, 0.9));
             border: 2px solid var(--gold);
             border-radius: 15px;
-            padding: 3rem 2rem;
+            padding: 2.5rem clamp(1rem, 5vw, 2rem);
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(218, 165, 32, 0.2);
         }
 
@@ -77,23 +77,38 @@
         }
 
         .btn-login {
+            display: block;
             background: linear-gradient(90deg, var(--gold), #ffd700);
-            border: none;
+            border: 1px solid transparent;
             color: #000;
-            font-weight: bold;
-            padding: 0.75rem 2rem;
+            font: inherit;
+            font-weight: 700;
+            padding: 0.75rem 1rem;
             width: 100%;
             border-radius: 8px;
-            transition: all 0.3s ease;
-            letter-spacing: 1px;
-            text-transform: uppercase;
+            cursor: pointer;
+            transition: background-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         .btn-login:hover {
             background: linear-gradient(90deg, #ffd700, #ffed4e);
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px rgba(218, 165, 32, 0.4);
-            color: #000;
+            box-shadow: 0 4px 16px rgba(218, 165, 32, 0.25);
+        }
+
+        .btn-login:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 3px;
+        }
+
+        .btn-login-secondary {
+            background: transparent;
+            border-color: var(--gold);
+            color: #ffdf73;
+        }
+
+        .btn-login-secondary:hover {
+            background: rgba(218, 165, 32, 0.12);
+            box-shadow: none;
         }
 
         .message {
@@ -104,6 +119,11 @@
 
         .message.success {
             color: #4ade80;
+        }
+
+        .message:empty,
+        #qrZone:empty {
+            display: none;
         }
 
         .message.error {
@@ -143,9 +163,18 @@
             font-size: 1.25rem;
         }
 
-        .two-factor input,
-        .two-factor button {
-            margin-top: 0.75rem;
+        .two-factor p {
+            color: #d3d5e0;
+            font-size: 0.9rem;
+        }
+
+        .two-factor input {
+            text-align: center;
+            letter-spacing: 0.35em;
+        }
+
+        .two-factor input + button {
+            margin-top: 1rem;
         }
 
         .two-factor img {
@@ -156,6 +185,13 @@
             padding: 0.4rem;
             background: #fff;
             border-radius: 6px;
+        }
+
+        .setup-key code {
+            display: block;
+            color: #ffdf73;
+            overflow-wrap: anywhere;
+            user-select: all;
         }
     </style>
 </head>
@@ -178,23 +214,24 @@
                         required />
                 </div>
 
-                <button id="login-button" type="button" class="btn btn-primary mt-2">Se connecter</button>
+                <button id="login-button" type="button" class="btn-login">Se connecter</button>
             </div>
 
             <section id="zone2FA" class="two-factor" hidden>
                 <h2>Vérification en deux étapes</h2>
                 <p>Saisissez le code à 6 chiffres de votre application d'authentification.</p>
                 <label for="code2FA" class="form-label">Code de vérification</label>
-                <input type="text" id="code2FA" class="form-control" placeholder="000000" maxlength="6" />
-                <button id="verify-2fa-button" type="button" class="btn btn-login">Vérifier le code</button>
+                <input type="text" id="code2FA" class="form-control" placeholder="000000"
+                    maxlength="6" inputmode="numeric" autocomplete="one-time-code" />
+                <button id="verify-2fa-button" type="button" class="btn-login">Vérifier le code</button>
             </section>
 
-            <p id="message" class="message"></p>
+            <p id="message" class="message" role="status"></p>
 
             <section id="two-factor-setup" class="two-factor" hidden>
                 <h2>Activer la 2FA</h2>
                 <p>Scannez le QR code avec votre application d'authentification.</p>
-                <button id="qr-button" type="button" class="btn btn-login">Générer le QR Code</button>
+                <button id="qr-button" type="button" class="btn-login btn-login-secondary">Générer le QR code</button>
                 <div id="qrZone" class="mt-3"></div>
             </section>
 

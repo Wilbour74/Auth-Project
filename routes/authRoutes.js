@@ -36,6 +36,6 @@ router.post('/api/reports', authController.submitReport);
 router.post('/api/auth/refresh', authController.refreshToken);
 router.post('/setup-2fa', authController.setup2FA);
 router.post('/confirm-2fa', authController.confirm2FA);
-router.post('/verify-2fa', authController.verify2FA);
+router.post('/api/verify-2fa', authController.verify2FA);
 
 module.exports = router;
