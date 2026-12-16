@@ -28,6 +28,7 @@ async function loadDashboard() {
     if (userResponse.ok) {
       const user = await userResponse.json();
       welcome.textContent = `🦇 Bienvenue, ${user.username}`;
+      if (user.provider !== 'local') document.querySelector('.change-password-btn').hidden = true;
     } else {
       welcome.textContent = '🦇 Erreur - Authentification requise';
       return;

@@ -20,10 +20,9 @@ router.get('/secrets', (req, res) => {
 });
 
 router.get('/me', (req, res) => {
-    res.json({ username: req.user.username, id: req.user.id });
+    res.json({ username: req.user.username, id: req.user.id, provider: req.user.provider });
 });
 
 router.post('/auth/change-password', authController.changePassword);
 router.post('/reports', authController.submitReport);
-
 module.exports = router;

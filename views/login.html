@@ -111,6 +111,79 @@
             box-shadow: none;
         }
 
+        .social-login {
+            margin-top: 1.75rem;
+        }
+
+        .social-divider {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            color: #d3d5e0;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .social-divider::before,
+        .social-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(218, 165, 32, 0.35);
+        }
+
+        .social-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.65rem;
+        }
+
+        .social-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            min-height: 44px;
+            padding: 0.6rem;
+            border: 1px solid rgba(218, 165, 32, 0.45);
+            border-radius: 8px;
+            background: rgba(50, 50, 80, 0.6);
+            color: #fff;
+            font: inherit;
+            font-size: 0.85rem;
+            text-decoration: none;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .social-button:hover {
+            background: rgba(70, 70, 110, 0.8);
+            border-color: var(--gold);
+            color: #fff;
+        }
+
+        .social-button:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 3px;
+        }
+
+        .social-button .fa-google { color: #8ab4f8; }
+        .social-button .fa-github { color: #fff; }
+        .social-button .fa-facebook-f { color: #75a7ff; }
+
+        .social-note {
+            margin: 0.75rem 0 0;
+            color: #d3d5e0;
+            font-size: 0.75rem;
+            text-align: center;
+        }
+
+        @media (max-width: 420px) {
+            .social-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .message {
             margin-top: 1.5rem;
             text-align: center;
@@ -215,6 +288,21 @@
                 </div>
 
                 <button id="login-button" type="button" class="btn-login">Se connecter</button>
+
+                <section class="social-login" aria-label="Autres options de connexion">
+                    <div class="social-divider">Ou continuer avec</div>
+                    <div class="social-buttons">
+                        <a href="/auth/google" class="social-button">
+                            <i class="fa-brands fa-google" aria-hidden="true"></i> Google
+                        </a>
+                        <a href="/auth/github" class="social-button">
+                            <i class="fa-brands fa-github" aria-hidden="true"></i> GitHub
+                        </a>
+                        <a href="/auth/facebook" class="social-button">
+                            <i class="fa-brands fa-facebook-f" aria-hidden="true"></i> Facebook
+                        </a>
+                    </div>
+                </section>
             </div>
 
             <section id="zone2FA" class="two-factor" hidden>
@@ -236,7 +324,7 @@
             </section>
 
             <div class="register-link">
-                <a href="/">Créer un compte</a>
+                <a href="/register">Créer un compte</a>
             </div>
         </div>
     </div>

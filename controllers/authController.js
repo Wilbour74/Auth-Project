@@ -4,6 +4,9 @@ const jwt = require('jsonwebtoken');
 const { authenticator } = require('@otplib/preset-v11');
 const qrcode = require('qrcode');
 const db = require('../config/db');
+const cryptoService = require('../services/cryptoService')
+const oauthService = require('../services/oauthService')
+const userModel = require('../models/userModel')
 
 const getCookie = (req, name) => req.headers.cookie
     ?.split(';')
@@ -13,7 +16,7 @@ const getCookie = (req, name) => req.headers.cookie
 
 const cookieOptions = {
     httpOnly: true,
-    sameSite: 'strict',
+    sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
 };
 const accessDuration = 15 * 60 * 1000;
@@ -21,7 +24,7 @@ const refreshDuration = 7 * 24 * 60 * 60 * 1000;
 
 function setAccessToken(res, user) {
     const token = jwt.sign(
-        { id: user.id, username: user.username },
+        { id: user.id, username: user.username || user.name, provider: user.provider || 'local' },
         process.env.SESSION_SECRET,
         { expiresIn: accessDuration / 1000 }
     );
@@ -187,8 +190,15 @@ exports.refreshToken = (req, res) => {
     }
 
     const storedToken = db.prepare('SELECT * FROM refresh_tokens WHERE token = ?').get(refreshToken);
-    if (!storedToken || new Date() > new Date(storedToken.expires_at)) {
+    if (!storedToken || Date.now() >= Date.parse(storedToken.expires_at)) {
         return res.status(401).json({ error: 'Session expirée, reconnectez-vous' });
+    }
+
+    if (storedToken.oauth_user_id !== null) {
+        const oauthUser = db.prepare('SELECT * FROM oauth_users WHERE id = ?').get(storedToken.oauth_user_id);
+        if (!oauthUser) return res.status(401).json({ error: 'Session expirée, reconnectez-vous' });
+        setAccessToken(res, { ...oauthUser, username: oauthUser.name });
+        return res.json({ message: 'Jeton d’accès rafraîchi.' });
     }
 
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(storedToken.user_id);
@@ -244,3 +254,108 @@ exports.verify2FA = (req, res) => {
     res.cookie('refreshToken', refreshToken, { ...cookieOptions, maxAge: refreshDuration });
     return res.json({ success: true, message: 'Authentification double facteur réussie !' });
 };
+
+exports.redirectToGoogle = (req, res) => {
+    const state = `google.${cryptoService.generateState()}`
+    const codeVerifier = cryptoService.generateCodeVerifier()
+    const codeChallenge = cryptoService.generateCodeChallenge(codeVerifier)
+
+    // Persistance temporaire de la session PKCE
+    userModel.saveOAuthSession(state, codeVerifier)
+
+    // Construction de l'URL via le service dédié
+    const authUrl = oauthService.getGoogleAuthUrl(state, codeChallenge)
+
+    res.redirect(authUrl)
+}
+
+exports.handleGoogleCallback = async (req, res) => {
+    const { code, state } = req.query
+    if (typeof code !== 'string' || typeof state !== 'string' || !state.startsWith('google.')) {
+        return res.status(400).send('Invalid Google authorization response.')
+    }
+    const session = userModel.getOAuthSession(state)
+    if (!session) {
+        return res.status(403).send('Invalid state token. Access Denied.')
+    }
+    userModel.deleteOAuthSession(state)
+
+    try {
+        const tokens = await oauthService.exchangeCodeForTokens(
+            code,
+            session.code_verifier
+        )
+
+        const userProfile = await oauthService.getGoogleProfile(tokens.id_token)
+        completeOAuthLogin(res, 'google', userProfile)
+    } catch (error) {
+        console.error(error)
+        res.status(500).send('Authentication workflow failed.')
+    }
+}
+
+function completeOAuthLogin (res, provider, profile) {
+    const user = userModel.upsertOAuthUser(provider, profile)
+    const refreshToken = crypto.randomBytes(40).toString('hex')
+    db.prepare('INSERT INTO refresh_tokens (token, oauth_user_id, expires_at) VALUES (?, ?, ?)')
+        .run(refreshToken, user.id, new Date(Date.now() + refreshDuration).toISOString())
+    setAccessToken(res, user)
+    res.cookie('refreshToken', refreshToken, { ...cookieOptions, maxAge: refreshDuration })
+    res.redirect('/bat-computer')
+}
+
+exports.redirectToGithub = (req, res) => {
+    if (!process.env.GITHUB_CLIENT_ID || !process.env.GITHUB_CLIENT_SECRET || !process.env.GITHUB_REDIRECT_URI) {
+        return res.status(503).send('GitHub login is not configured.')
+    }
+    const state = `github.${cryptoService.generateState()}`
+    const codeVerifier = cryptoService.generateCodeVerifier()
+    const codeChallenge = cryptoService.generateCodeChallenge(codeVerifier)
+    userModel.saveOAuthSession(state, codeVerifier)
+    res.redirect(oauthService.getGithubAuthUrl(state, codeChallenge))
+}
+
+exports.handleGithubCallback = async (req, res) => {
+    const { code, state } = req.query
+    if (typeof code !== 'string' || typeof state !== 'string' || !state.startsWith('github.')) {
+        return res.status(400).send('Invalid GitHub authorization response.')
+    }
+    const session = userModel.getOAuthSession(state)
+    if (!session) return res.status(403).send('Invalid state token. Access Denied.')
+    userModel.deleteOAuthSession(state)
+
+    try {
+        const profile = await oauthService.getGithubProfile(code, session.code_verifier)
+        completeOAuthLogin(res, 'github', profile)
+    } catch (error) {
+        console.error(error)
+        res.status(500).send('GitHub authentication failed.')
+    }
+}
+
+exports.redirectToFacebook = (req, res) => {
+    if (!process.env.FACEBOOK_APP_ID || !process.env.FACEBOOK_APP_SECRET || !process.env.FACEBOOK_REDIRECT_URI) {
+        return res.status(503).send('Facebook login is not configured.')
+    }
+    const state = `facebook.${cryptoService.generateState()}`
+    userModel.saveOAuthSession(state, '')
+    res.redirect(oauthService.getFacebookAuthUrl(state))
+}
+
+exports.handleFacebookCallback = async (req, res) => {
+    const { code, state } = req.query
+    if (typeof code !== 'string' || typeof state !== 'string' || !state.startsWith('facebook.')) {
+        return res.status(400).send('Invalid Facebook authorization response.')
+    }
+    const session = userModel.getOAuthSession(state)
+    if (!session) return res.status(403).send('Invalid state token. Access Denied.')
+    userModel.deleteOAuthSession(state)
+
+    try {
+        const profile = await oauthService.getFacebookProfile(code)
+        completeOAuthLogin(res, 'facebook', profile)
+    } catch (error) {
+        console.error(error)
+        res.status(502).type('text/plain').send(error.publicMessage || 'Connexion Facebook impossible. Consultez le terminal du serveur.')
+    }
+}
