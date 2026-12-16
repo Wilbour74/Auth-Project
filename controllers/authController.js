@@ -165,7 +165,7 @@ exports.changePassword = async (req, res) => {
 
 exports.submitReport = (req, res) => {
     const { content } = req.body;
-    const userId = req.session.user.id;
+    const userId = req.user.id;
 
     if (!content) {
         return res.status(400).json('Le contenu du rrouterort est requis');
