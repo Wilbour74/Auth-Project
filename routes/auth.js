@@ -2,7 +2,7 @@ const express = require('express');
 const path = require('path');
 const bcrypt = require('bcrypt');
 const db = require('../config/db');
-const isAuthenticated = require('../middlewares/authCheck');
+const checkAuth = require('../middlewares/checkAuth');
 const router = express.Router();
 
 router.get('/login', (req, res) => {
@@ -79,7 +79,7 @@ router.post('/register', async (req, res) => {
 
 
 
-router.get('/api/secrets', isAuthenticated, (req, res) => {
+router.get('/api/secrets', checkAuth, (req, res) => {
     const gadgets = [
         { name: 'Batarang', desc: 'Un boomerang en forme de chauve-souris utilisé par Batman.', icon: 'fa-shuriken' },
         { name: 'Batmobile', desc: 'La voiture emblématique de Batman, équipée de gadgets et d\'armes.', icon: 'fa-car' },
@@ -90,7 +90,7 @@ router.get('/api/secrets', isAuthenticated, (req, res) => {
     res.json({ gadgets });
 });
 
-router.get('/api/me', isAuthenticated, (req, res) => {
+router.get('/api/me', checkAuth, (req, res) => {
     const user = req.session.user;
     if (!user) {
         return res.status(401).json({ erreur: 'Authentification requise' });
@@ -99,7 +99,7 @@ router.get('/api/me', isAuthenticated, (req, res) => {
     return res.json({ username: user.username, id: user.id });
 });
 
-router.post('/api/reports', (req, res) => {
+router.post('/api/reports', checkAuth, (req, res) => {
     const { content } = req.body;
     const userId = req.session.user.id;
 
