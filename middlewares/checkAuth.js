@@ -19,7 +19,7 @@ const checkAuth = (req, res, next) => {
 };
 
 function rejectAuthentication(req, res) {
-    if (req.path.startsWith('/api/')) {
+    if (req.baseUrl === '/api' || req.path.startsWith('/api/')) {
         return res.status(401).json({ erreur: 'Authentification requise' });
     }
 

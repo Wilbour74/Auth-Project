@@ -1,6 +1,7 @@
 const express = require('express');
 require('dotenv').config();
 const authRouter = require('./routes/authRoutes');
+const apiRouter = require('./routes/apiRoutes');
 const batRouter = require('./routes/bat');
 const helmet = require('helmet');
 const session = require('express-session');
@@ -24,6 +25,7 @@ app.use(session({
   },
 }));
 app.use(authRouter);
+app.use('/api', apiRouter);
 app.use(batRouter);
 
 const PORT = process.env.PORT || 3000;
