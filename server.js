@@ -1,6 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
 const db = require('./db');
+const checkAuth = require('./middlewares/checkAuth');
 
 const app = express();
 app.use(express.json());
@@ -39,30 +40,6 @@ app.post('/register', async (req, res) => {
         res.status(500).json('Erreur lors de l\'enregistrement de l\'utilisateur');
     }
 });
-
-const checkAuth = async (req, res, next) => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Basic ')) {
-        res.setHeader('WWW-Authenticate', 'Basic realm="Administration"')
-        return res.status(401).send('Authentification requise')
-    }
-
-    const [username, password] = Buffer.from(authHeader.split(' ')[1], 'base64').toString().split(':');
-
-    const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
-    if (!user) {
-        return res.status(401).json('Utilisateur non trouvé');
-    }
-
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-        return res.status(401).json('Mot de passe incorrect');
-    }
-
-    req.user = user;
-    next();
-};
-
 
 app.get('/bat-computer', checkAuth, (req, res) => {
     res.sendFile(__dirname + '/private/bat-computer.html');
