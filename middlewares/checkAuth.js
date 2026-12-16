@@ -1,27 +1,29 @@
-const bcrypt = require('bcrypt');
-const db = require('../config/db');
+const jwt = require('jsonwebtoken');
 
-const checkAuth = async (req, res, next) => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Basic ')) {
-        res.setHeader('WWW-Authenticate', 'Basic realm="Administration"')
-        return res.status(401).send('Authentification requise')
+const checkAuth = (req, res, next) => {
+    const tokenCookie = req.headers.cookie
+        ?.split(';')
+        .map(cookie => cookie.trim())
+        .find(cookie => cookie.startsWith('token='));
+
+    if (!tokenCookie) {
+        return rejectAuthentication(req, res);
     }
 
-    const [username, password] = Buffer.from(authHeader.split(' ')[1], 'base64').toString().split(':');
-
-    const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
-    if (!user) {
-        return res.status(401).json('Utilisateur non trouvé');
+    try {
+        req.user = jwt.verify(tokenCookie.slice('token='.length), process.env.SESSION_SECRET);
+        return next();
+    } catch (error) {
+        return rejectAuthentication(req, res);
     }
-
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-        return res.status(401).json('Mot de passe incorrect');
-    }
-
-    req.user = user;
-    next();
 };
+
+function rejectAuthentication(req, res) {
+    if (req.path.startsWith('/api/')) {
+        return res.status(401).json({ erreur: 'Authentification requise' });
+    }
+
+    return res.redirect('/login');
+}
 
 module.exports = checkAuth;

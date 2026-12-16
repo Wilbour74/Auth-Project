@@ -2,7 +2,7 @@ const express = require('express');
 const path = require('path');
 const bcrypt = require('bcrypt');
 const db = require('../config/db');
-const isAuthenticated = require('../middlewares/authCheck');
+const checkAuth = require('../middlewares/checkAuth');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 const dotenv = require('dotenv');
@@ -103,7 +103,7 @@ router.post('/register', async (req, res) => {
 
 
 
-router.get('/api/secrets', isAuthenticated, (req, res) => {
+router.get('/api/secrets', checkAuth, (req, res) => {
     const gadgets = [
         { name: 'Batarang', desc: 'Un boomerang en forme de chauve-souris utilisé par Batman.', icon: 'fa-shuriken' },
         { name: 'Batmobile', desc: 'La voiture emblématique de Batman, équipée de gadgets et d\'armes.', icon: 'fa-car' },
@@ -114,11 +114,11 @@ router.get('/api/secrets', isAuthenticated, (req, res) => {
     res.json({ gadgets });
 });
 
-router.get('/api/me', isAuthenticated, (req, res) => {
+router.get('/api/me', checkAuth, (req, res) => {
     return res.json({ username: req.user.username, id: req.user.id });
 });
 
-router.post('/api/auth/change-password', isAuthenticated, async (req, res) => {
+router.post('/api/auth/change-password', checkAuth, async (req, res) => {
     const { currentPassword, newPassword } = req.body || {};
 
     if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
@@ -151,9 +151,9 @@ router.post('/api/auth/change-password', isAuthenticated, async (req, res) => {
     }
 });
 
-router.post('/api/reports', (req, res) => {
+router.post('/api/reports', checkAuth, (req, res) => {
     const { content } = req.body;
-    const userId = req.session.user.id;
+    const userId = req.user.id;
 
     if (!content) {
         return res.status(400).json('Le contenu du rrouterort est requis');
